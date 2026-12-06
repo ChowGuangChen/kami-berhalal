@@ -9,7 +9,7 @@ const body = Geist({ subsets: ["latin"], variable: "--font-main" });
 const head = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-head" });
 
 export const metadata: Metadata = {
-  title: "HalalPath",
+  title: "Kami Ber-Halal",
   description: "Find the cheapest way to go halal, and whether halal certification is worth it for your F&B business.",
 };
 

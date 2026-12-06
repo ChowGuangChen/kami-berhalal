@@ -1,4 +1,4 @@
-# HalalPath
+# Kami Ber-Halal
 
 A web app for Malaysian F&B businesses with two tools:
 

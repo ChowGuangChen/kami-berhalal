@@ -36,7 +36,7 @@ export default function Nav() {
     <header className="top">
       <Link className="brand" href="/">
         <span className="mark" aria-hidden="true" />
-        HalalPath
+        Kami Ber-Halal
       </Link>
       <nav className="nav">
         <Suspense fallback={<Links path={null} />}>

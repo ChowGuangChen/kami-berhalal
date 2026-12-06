@@ -289,7 +289,7 @@ html.rv-on [data-rv="1"]{opacity:1;transform:none;transition:opacity .9s var(--e
 .jh{--hdr:64px;--m:max(2.7vw,16px);position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:calc(-1 * (var(--hdr) + clamp(28px,5vw,64px)));padding-top:var(--hdr);min-height:100svh;overflow-x:clip}
 .jh-grid{position:absolute;inset:0 var(--m) auto;display:grid;grid-template-columns:repeat(12,1fr);gap:20px;pointer-events:none}
 .jh-target{grid-column:2/12;height:1px}
-.jh-word{position:absolute;left:25vw;width:50vw;height:calc(50vw / 7.6);top:calc(100svh - 100vw / 15.3);transform:scale(2);transform-origin:bottom;pointer-events:none;color:var(--ink)}
+.jh-word{position:absolute;left:25vw;width:50vw;height:var(--wh,calc(50vw / 7.6));top:calc(100svh - var(--wh,100vw / 15.3));transform:scale(2);transform-origin:bottom;pointer-events:none;color:var(--ink)}
 .jh-letters{margin:0 auto;display:flex;align-items:flex-end;height:100%;width:max-content;font:600 1em/.74 var(--head);letter-spacing:-.045em;white-space:nowrap}
 .jh-letters>span{display:inline-block}
 .jh-a{transform-origin:left bottom}

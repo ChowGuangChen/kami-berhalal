@@ -128,7 +128,7 @@ export function RealSurvey({ onUse, using }: { onUse: (r: SurveyResult | null) =
             </div>
             {(insecure || local) && (
               <p className="todo small">
-                {local ? "This link only works on this computer." : "Phones can't share location on an http link."} For phones, open HalalPath through an https link, e.g. run <code>npx cloudflared tunnel --url http://localhost:3000</code> and use the https address it prints. Then come back to this page there to get the right QR code.
+                {local ? "This link only works on this computer." : "Phones can't share location on an http link."} For phones, open Kami Ber-Halal through an https link, e.g. run <code>npx cloudflared tunnel --url http://localhost:3000</code> and use the https address it prints. Then come back to this page there to get the right QR code.
               </p>
             )}
             <p className="muted small" style={{ margin: 0 }}>Share it on your tables, WhatsApp status, campus and office group chats, and near the surau. Aim for Muslims nearby, not just your regulars.</p>
