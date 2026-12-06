@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     console.error("[surveys] could not save the survey:", e);
-    return Response.json({ error: "Couldn't save the survey on this computer (the .survey-data folder isn't writable). Check the terminal running the app." }, { status: 500 });
+    return Response.json({ error: `Couldn't save the survey on this computer: ${e instanceof Error ? e.message.slice(0, 160) : "unknown error"}` }, { status: 500 });
   }
   return Response.json(created);
 }
