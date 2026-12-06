@@ -48,6 +48,16 @@ modules/<name>/
 
 To add or rename a step, edit `steps.ts` and add a component with the same slug in `<Name>Steps.tsx`.
 
+## Module B: how the viability estimate works
+
+1. **Business details** (`modules/viability/business.ts`): extra answers (customers a day, bill, margin, pork/alcohol sales, regulars who might leave), a name-based menu screen and "sales at risk".
+2. **Certification cost** (`certification.ts`): JAKIM fees (RM 20 + RM 100 for food premises), the switching cost from module A, profit lost while JAKIM processes the application, and monthly costs (Muslim staff on every shift, Halal Supervisor, certified ingredients). Low / likely / high ranges with sources.
+3. **Sales uplift** (`uplift.ts`, `data/`): Muslim share of the area from DOSM (all districts, Klang Valley parliamentary seats, matched to Census 2020 religion by state), nearby halal competition (OpenStreetMap snapshot for Bukit Jalil, or the owner's count).
+4. **Market survey** (`logic.ts`): says whether a survey is worth paying for, simulates answers (MOCK), and replaces the phase 3 assumptions with measured ones.
+5. **Verdict** (`verdict.ts`): stay / pork-free / certified, payback, first-year ROI, break-even points and what swings the answer.
+
+AI: `app/api/ai/route.ts` calls Google Gemini (gemini-3.5-flash, falls back to flash-lite). Set `GEMINI_API_KEY` in `.env.local` (gitignored; never commit it), or paste a key under "AI settings" in the app. With no key, every AI box shows rule-based text marked "Offline rules".
+
 ## Run it locally
 
 You need Node.js 20 or newer.
@@ -63,7 +73,7 @@ Other commands: `npm run build` (production build, also type-checks), `npm run l
 
 ## Deploy a preview
 
-The easiest option is Vercel: import the GitHub repo at vercel.com/new and accept the defaults. No environment variables are needed yet.
+The easiest option is Vercel: import the GitHub repo at vercel.com/new and accept the defaults. Set `GEMINI_API_KEY` in the Vercel project settings for live AI answers.
 
 ## Notes
 

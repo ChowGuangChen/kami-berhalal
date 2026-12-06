@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Google Places scan cache
+/.places-cache/
+
+# Real survey answers (personal data, never commit)
+/.survey-data/

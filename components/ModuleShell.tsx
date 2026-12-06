@@ -1,7 +1,7 @@
 "use client";
 
-// Shared layout for a multi-step module: step rail on the left, step content on the right,
-// Back / Next buttons at the bottom. Both modules use it so they look the same.
+// Shared layout for a multi-step module: a step bar on top, the step's question and answer below,
+// Back / Next at the bottom. Both modules use it so they look the same.
 
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -16,16 +16,17 @@ export interface StepDef {
 export default function ModuleShell({
   base,
   title,
-  owner,
   steps,
   current,
+  top,
   children,
 }: {
   base: string; // e.g. "/cost"
   title: string;
-  owner: string;
+  owner?: string; // kept for the modules that still pass it; not shown
   steps: StepDef[];
   current: string;
+  top?: ReactNode; // shown under the step title on every step, e.g. the numbers the estimate uses
   children: ReactNode;
 }) {
   const { profile, ready } = useStore();
@@ -39,38 +40,28 @@ export default function ModuleShell({
       <ol className="steps" aria-label={`${title} steps`}>
         {steps.map((s, n) => (
           <li key={s.slug}>
-            <Link href={`${base}/${s.slug}`} className={s.slug === current ? "on" : ""}>
-              <span className="n">{n + 1}</span>
+            <Link href={`${base}/${s.slug}`} className={s.slug === current ? "on" : n < i ? "done" : ""} aria-current={s.slug === current ? "step" : undefined}>
+              <span className="n">{n < i ? "✓" : n + 1}</span>
               {s.title}
             </Link>
           </li>
         ))}
       </ol>
       <section>
-        <p className="muted small">
-          {title} · step {i + 1} of {steps.length} · owner: {owner}
-        </p>
-        <h1>{step?.title}</h1>
+        <p className="eyebrow">{title} · {i + 1} of {steps.length}</p>
+        <h1 key={current}>{step?.title}</h1>
         <p className="lede">{step?.summary}</p>
         {ready && !profile.name && (
           <div className="todo">
-            No business profile yet. <Link href="/profile">Fill in the business profile</Link> first, or load the sample
-            business there.
+            Start by finding your shop on <Link href="/profile">Your shop</Link>. Everything here is filled in from it.
           </div>
         )}
+        {top}
         {children}
-        <div className="row">
-          {prev && (
-            <Link className="btn ghost" href={`${base}/${prev.slug}`}>
-              Back: {prev.title}
-            </Link>
-          )}
-          {next && (
-            <Link className="btn" href={`${base}/${next.slug}`}>
-              Next: {next.title}
-            </Link>
-          )}
-        </div>
+        <nav className="pager" aria-label="Steps">
+          {prev ? <Link className="btn ghost" href={`${base}/${prev.slug}`}>← {prev.title}</Link> : <span />}
+          {next && <Link className="btn" href={`${base}/${next.slug}`}>{next.title} <span className="arr">→</span></Link>}
+        </nav>
       </section>
     </div>
   );

@@ -4,9 +4,9 @@ import type { BusinessProfile, CostOptimisationResult } from "./types";
 export const SAMPLE_PROFILE: BusinessProfile = {
   name: "Restoran Sedap Selalu (sample)",
   type: "restaurant",
-  state: "Selangor",
-  district: "Petaling Jaya",
-  address: "Jalan Contoh 1/1, Petaling Jaya",
+  state: "W.P. Kuala Lumpur",
+  district: "Bukit Jalil",
+  address: "Jalan Contoh 1/1, Technology Park Malaysia, Bukit Jalil",
   openingHours: "Mon–Sat, 11:00–22:00",
   seats: 40,
   menuItems: ["Char kuey teow", "Chicken rice", "Wantan mee", "Fried rice", "Teh tarik"],
@@ -20,6 +20,10 @@ export const SAMPLE_PROFILE: BusinessProfile = {
   ],
   notes: "",
   updatedAt: null,
+  // Fictional shop placed next to APU, Bukit Jalil, for the location-based estimate.
+  lat: 3.0553,
+  lon: 101.7006,
+  priceLevel: 1,
 };
 
 export const EMPTY_PROFILE: BusinessProfile = {
@@ -40,7 +44,7 @@ export const EMPTY_PROFILE: BusinessProfile = {
 };
 
 // Placeholder result so the viability module can be built before module A is done.
-// TODO(teammate): replace with the real output of modules/cost/logic.ts.
+// Used until “Cost to go halal” has produced a plan (modules/cost).
 export const STUB_COST_RESULT: CostOptimisationResult = {
   gaps: [],
   options: [],

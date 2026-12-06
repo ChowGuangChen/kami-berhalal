@@ -1,0 +1,62 @@
+// File-based store for real surveys: one JSON file per survey in .survey-data/ (gitignored).
+// Fine for a demo on one machine. For a hosted version, swap this file for a database (e.g. Supabase).
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
+import type { Survey, SurveyResponse } from "./types";
+
+const DIR = path.join(process.cwd(), ".survey-data");
+
+interface Doc {
+  survey: Survey;
+  ownerTokenHash: string;
+  responses: SurveyResponse[];
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+/** Serialise writes so two answers arriving together don't overwrite each other. */
+function locked<T>(fn: () => Promise<T>): Promise<T> {
+  const next = queue.then(fn, fn);
+  queue = next.catch(() => undefined);
+  return next;
+}
+
+const file = (id: string) => path.join(DIR, `${id.replace(/[^a-z0-9]/gi, "")}.json`);
+export const newId = (bytes = 6) => randomBytes(bytes).toString("base64url").replace(/[-_]/g, "x");
+export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+
+export async function load(id: string): Promise<Doc | null> {
+  try {
+    return JSON.parse(await readFile(file(id), "utf8")) as Doc;
+  } catch {
+    return null;
+  }
+}
+
+async function save(doc: Doc) {
+  await mkdir(DIR, { recursive: true });
+  await writeFile(file(doc.survey.id), JSON.stringify(doc, null, 1));
+}
+
+export async function createSurvey(s: Omit<Survey, "id" | "createdAt" | "open">) {
+  const survey: Survey = { ...s, id: newId(), createdAt: new Date().toISOString(), open: true };
+  const token = newId(18);
+  await locked(() => save({ survey, ownerTokenHash: sha(token), responses: [] }));
+  return { survey, token };
+}
+
+export function ownerOk(doc: Doc, token: string | null) {
+  if (!token) return false;
+  const a = Buffer.from(sha(token)), b = Buffer.from(doc.ownerTokenHash);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function update<T>(id: string, fn: (doc: Doc) => T | Promise<T>): Promise<T | null> {
+  return locked(async () => {
+    const doc = await load(id);
+    if (!doc) return null;
+    const out = await fn(doc);
+    await save(doc);
+    return out;
+  });
+}
