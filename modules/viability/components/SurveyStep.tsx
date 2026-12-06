@@ -49,7 +49,7 @@ export function SurveyStep({ draft, patch }: { draft: ViabilityResult; patch: (p
     return (
       <>
         {real}
-        <p className="todo out">Open &ldquo;Cost and time&rdquo; and &ldquo;Extra sales&rdquo; first to see whether a survey is worth it.</p>
+        <p className="todo out">Open &ldquo;Extra sales&rdquo; first to see whether a survey is worth it.</p>
       </>
     );
 

@@ -3,6 +3,7 @@
 // Final step: is it worth it? Three options, ranges, break-even points and an AI-written summary. OWNER: chow.
 
 import Link from "next/link";
+import { Fragment } from "react";
 import { useStore } from "@/lib/store";
 import { rm } from "@/lib/finance";
 import type { Range, ViabilityResult } from "@/lib/types";
@@ -17,7 +18,7 @@ export function VerdictStep({ draft }: { draft: ViabilityResult }) {
   const { profile, cost } = useStore();
   const c = draft.certification;
   const u = draft.uplift;
-  if (!c || !u) return <p className="todo">Open “Cost and time” and “Extra sales” first. The verdict uses their numbers.</p>;
+  if (!c || !u) return <p className="todo">Open “Extra sales” first. The verdict uses its numbers.</p>;
   const inputs = inputsFor(profile, draft.inputs ?? null);
   const facts = deriveFacts(profile, inputs);
   const v = computeVerdict(facts, inputs, c, u, draft.survey);
@@ -54,6 +55,27 @@ export function VerdictStep({ draft }: { draft: ViabilityResult }) {
               </tbody>
             </table>
             <p className="muted small">Profit uses {pct(facts.grossMarginShare)} kept from each RM{facts.grossMarginSource === "default" ? " (typical; change it under Numbers behind this)" : ""}.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Where the money goes <span className="muted">{c.lines?.length ?? 0} items</span></summary>
+          <div className="body table-wrap">
+            <table>
+              <tbody>
+                {(["one-off", "monthly"] as const).map((kind) => (
+                  <Fragment key={kind}>
+                    <tr><th colSpan={2}>{kind === "one-off" ? "Once" : "Every month after"}</th></tr>
+                    {(c.lines ?? []).filter((l) => l.kind === kind).map((l) => (
+                      <tr key={l.label} title={l.basis}>
+                        <td>{l.label}<br /><span className="muted small">{l.basis}{l.sourceUrl && <> <a href={l.sourceUrl} target="_blank" rel="noreferrer">Source</a></>}</span></td>
+                        <td className="num">{rm(l.amountRM.likely)}</td>
+                      </tr>
+                    ))}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+            <p className="muted small">The kitchen and menu fixes come from <Link href="/cost/budget">Cost to go halal</Link>. About {Math.round(c.timeWeeksRange?.likely ?? c.timeWeeks)} weeks until the certificate.</p>
           </div>
         </details>
         <details>

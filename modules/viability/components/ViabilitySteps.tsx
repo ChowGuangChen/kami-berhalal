@@ -3,11 +3,10 @@
 // Module B UI. OWNER: chow. One component per phase; split into separate files as they grow.
 
 import Link from "next/link";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useStore } from "@/lib/store";
-import { rm } from "@/lib/finance";
-import type { Range, ViabilityInputs, ViabilityResult } from "@/lib/types";
-import { defaultCertOptions, estimateCertification, SOURCES, type CertOptions } from "../certification";
+import type { ViabilityInputs, ViabilityResult } from "@/lib/types";
+import { defaultCertOptions, estimateCertification } from "../certification";
 import { defaultInputs, deriveFacts, inputsFor } from "../business";
 import { UpliftStep } from "./UpliftStep";
 import { SurveyStep } from "./SurveyStep";
@@ -87,94 +86,18 @@ export function NumbersUsed() {
   );
 }
 
-const fmtRange = (x: Range | undefined, suffix = "") =>
-  !x ? "–" : Math.round(x.low) === Math.round(x.high) ? `${rm(x.likely)}${suffix}` : `${rm(x.low)} – ${rm(x.high)}${suffix}`;
-
-function Certification() {
-  const { profile, cost, switchingCost, ready } = useStore();
+/** Works out the certification costs in the background (they used to have a step of their own), so the verdict has them. */
+export function CertificationSync() {
+  const { profile, switchingCost, ready } = useStore();
   const { draft, patch } = useViabilityDraft();
-  const [overrides, setOverrides] = useState<Partial<CertOptions>>({});
-  const opt: CertOptions = { ...defaultCertOptions(profile), ...overrides };
   const facts = deriveFacts(profile, inputsFor(profile, draft.inputs ?? null));
-  const c = estimateCertification(profile, facts, switchingCost(), opt);
+  const c = estimateCertification(profile, facts, switchingCost(), defaultCertOptions(profile));
   const key = JSON.stringify(c);
   const savedKey = JSON.stringify(draft.certification);
   useEffect(() => {
-    if (ready && key !== savedKey) patch({ certification: JSON.parse(key) });
-  }, [ready, key, savedKey, patch]);
-  const pick = (k: keyof CertOptions, v: number) => setOverrides({ ...overrides, [k]: v });
-  const t = c.timeWeeksRange!;
-  const sw = switchingCost();
-
-  return (
-    <>
-      <div className="hero">
-        <p className="eyebrow">One-off cost to get certified</p>
-        <div className="big">{rm(c.upfrontRM!.likely)}</div>
-        <p className="muted">Between {fmtRange(c.upfrontRM)}, including {rm(c.switchingCostRM)} of kitchen and menu fixes{!cost ? " (placeholder until Cost to go halal is run)" : ""}.</p>
-      </div>
-      <div className="tiles">
-        <div className="tile"><span className="k">Extra running cost</span><span className="v">{rm(c.monthlyRM!.likely)}/mo</span><span className="s">{fmtRange(c.monthlyRM, "/mo")}</span></div>
-        <div className="tile"><span className="k">Time to certificate</span><span className="v">{Math.round(t.likely)} weeks</span><span className="s">{Math.round(t.low)} to {Math.round(t.high)} weeks</span></div>
-        <div className="tile"><span className="k">Sales at risk while you wait</span><span className="v">{rm(facts.revenueAtRiskRM)}/mo</span><span className="s">dropped dishes and regulars who leave</span></div>
-      </div>
-
-      <div className="fold">
-        <details>
-          <summary>Your situation <span className="muted">{opt.shiftsPerDay} shift{opt.shiftsPerDay > 1 ? "s" : ""} · {rm(opt.supervisorAllowanceRM)} supervisor · {opt.supplierPremiumPct}% ingredients</span></summary>
-          <div className="body numbers">
-            <label>Shifts a day <small>guessed from your hours</small>
-              <select className="chip" value={opt.shiftsPerDay} onChange={(e) => pick("shiftsPerDay", Number(e.target.value))}>{[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}</select>
-            </label>
-            <label>Halal supervisor allowance
-              <select className="chip" value={opt.supervisorAllowanceRM} onChange={(e) => pick("supervisorAllowanceRM", Number(e.target.value))}>{withCur([0, 100, 200, 300, 500, 800], opt.supervisorAllowanceRM).map((n) => <option key={n} value={n}>RM {n}/mo</option>)}</select>
-            </label>
-            <label>Halal ingredients cost more by
-              <select className="chip" value={opt.supplierPremiumPct} onChange={(e) => pick("supplierPremiumPct", Number(e.target.value))}>{withCur([0, 3, 5, 8, 10, 15, 20], opt.supplierPremiumPct).map((n) => <option key={n} value={n}>{n}%</option>)}</select>
-            </label>
-          </div>
-        </details>
-        <details>
-          <summary>Where the money goes <span className="muted">{c.lines!.length} items</span></summary>
-          <div className="body table-wrap">
-            <table>
-              <thead><tr><th>Item</th><th className="num">Likely</th><th className="num">Range</th></tr></thead>
-              <tbody>
-                {(["one-off", "monthly"] as const).map((kind) => (
-                  <Fragment key={kind}>
-                    <tr><th colSpan={3}>{kind === "one-off" ? "Once" : "Every month after"}</th></tr>
-                    {c.lines!.filter((l) => l.kind === kind).map((l) => (
-                      <tr key={l.label} title={l.basis}>
-                        <td>{l.label}<br /><span className="muted small">{l.basis}{l.sourceUrl && <> <a href={l.sourceUrl} target="_blank" rel="noreferrer">Source</a></>}</span></td>
-                        <td className="num">{rm(l.amountRM.likely)}</td>
-                        <td className="num muted">{fmtRange(l.amountRM)}</td>
-                      </tr>
-                    ))}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-        <details>
-          <summary>Timeline <span className="muted">about {Math.round(t.likely)} weeks</span></summary>
-          <ol className="body">
-            <li>Make the kitchen and menu fixes: about {sw.totalTimeWeeks} weeks{sw.isStub ? " (placeholder)" : ""}.</li>
-            <li>Take pork, lard and alcohol off the menu and apply on MYeHALAL.</li>
-            <li>JAKIM checks documents and audits the kitchen: 3 weeks at best, about 6 typically, up to 10 if something must be fixed.</li>
-            <li>Certificate issued, valid 2 years. New customers start coming from here.</li>
-          </ol>
-        </details>
-        <details>
-          <summary>Sources</summary>
-          <p className="body muted small">
-            <a href={SOURCES.fees} target="_blank" rel="noreferrer">MISHU guide to JAKIM fees</a>, <a href={SOURCES.feesNews} target="_blank" rel="noreferrer">Malay Mail (Sept 2024)</a>,{" "}
-            <a href={SOURCES.fifteenDays} target="_blank" rel="noreferrer">The Star (Oct 2024)</a>, <a href={SOURCES.minWage} target="_blank" rel="noreferrer">The Star on the RM 1,700 minimum wage</a>. Check the Halal Malaysia portal before applying.
-          </p>
-        </details>
-      </div>
-    </>
-  );
+    if (ready && profile.name && key !== savedKey) patch({ certification: JSON.parse(key) });
+  }, [ready, profile.name, key, savedKey, patch]);
+  return null;
 }
 
 function Uplift() {
@@ -193,7 +116,6 @@ function Verdict() {
 }
 
 export const VIABILITY_STEP_COMPONENTS: Record<string, () => React.JSX.Element> = {
-  certification: Certification,
   uplift: Uplift,
   survey: Survey,
   verdict: Verdict,

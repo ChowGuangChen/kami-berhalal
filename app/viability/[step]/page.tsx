@@ -18,7 +18,7 @@ export default function Page({ params }: PageProps<"/viability/[step]">) {
 
 async function Step({ params }: { params: PageProps<"/viability/[step]">["params"] }) {
   const { step } = await params;
-  if (step === "business") redirect("/viability/certification"); // old link: business details now live on the profile
+  if (step === "business" || step === "certification") redirect("/viability/uplift"); // old links: business details live on the profile, costs on Cost to go halal
   if (!VIABILITY_STEPS.some((s) => s.slug === step)) notFound();
   return <ViabilityStepPage step={step} />;
 }
