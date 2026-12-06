@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     return Response.json(await runAi(body), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const e = aiError(error);
-    if (e.status >= 500) console.error("[cost/ai]", error instanceof Error ? `${error.name}: ${error.message.slice(0, 400)}` : error);
+    if (e.status >= 429) console.error("[cost/ai]", error instanceof Error ? `${error.name}: ${error.message.slice(0, 400)}` : error);
     return Response.json({ error: e.message, code: e.code }, { status: e.status, headers: { "Cache-Control": "no-store" } });
   }
 }

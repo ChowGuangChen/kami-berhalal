@@ -144,3 +144,9 @@ export function knownOfficialSources(key:string,requested:Source[]):Source[]{
     return saved&&saved.expiresAt>Date.now()?saved.sources.filter(s=>ids.has(s.id)):[];
   });
 }
+
+/** The pinned official page extracts, without a live Gemini read. Checked against the verified PDF copies. */
+export function pinnedOfficial():{sources:Source[];retrievals:SourceRetrieval[]}{
+  const readings=publications.map(doc=>makeReading(doc,'PINNED_COPY','official_pdf'));
+  return {sources:readings.flatMap(r=>r.sources),retrievals:readings.map(r=>r.retrieval)};
+}

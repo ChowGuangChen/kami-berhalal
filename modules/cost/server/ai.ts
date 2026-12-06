@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { PDFDocument } from 'pdf-lib';
 import { Action, categories, docTypes, Finding, Profile, Source, schemeLabels, type ResearchResult } from '../lib/domain';
 import { assembleIntake, documentKinds, fields, IntakeExtraction, intakeByteLimit, intakeFileLimit, intakeMimeTypes, intakePageLimit } from '../lib/document-intake';
-import { knownOfficialSources, officialResearch } from './official-regulatory';
+import { knownOfficialSources, officialResearch, pinnedOfficial } from './official-regulatory';
+import { curatedNote, curatedSources, curatedText } from '../lib/requirements';
 import type { GeminiTestResult } from '../lib/gemini-status';
 
 export class ApiError extends Error {
@@ -116,7 +117,7 @@ export async function runAi(input:unknown) {
     catch(error){
       // Busy or rate-limited: try once more on a second model before giving up.
       const status=Number((error as {status?:number})?.status);
-      const fallback=process.env.GEMINI_FALLBACK_MODEL?.trim()||'gemini-3.5-flash';
+      const fallback=process.env.GEMINI_FALLBACK_MODEL?.trim()||'gemini-3.5-flash-lite';
       if(![429,500,503,504].includes(status)||fallback===model()||config?.tools?.length)throw error;
       return request(fallback);
     }
@@ -168,7 +169,13 @@ export async function runAi(input:unknown) {
       return report;
     }
     case 'research': {
-      if(!useGoogleSearch)return officialResearch(generate,officialCacheKey);
+      if(!useGoogleSearch){
+        // Built-in requirements (chow's summary) plus the pinned official page extracts. No Gemini call, so it is instant.
+        if(process.env.COST_LIVE_JAKIM_LOOKUP==='1')return officialResearch(generate,officialCacheKey);
+        const pinned=pinnedOfficial();
+        const sources=[...curatedSources,...pinned.sources];
+        return {research:curatedText()+'\n'+pinned.sources.map(x=>x.id+' · '+x.reference+': '+x.excerpt).join('\n'),sources,retrievals:pinned.retrievals,cached:false,retrievedAt:new Date().toISOString(),notice:curatedNote} satisfies ResearchResult;
+      }
       const {type,location,state,outlets,employees}=data.profile;
       const schemes=(data.profile.schemes??[]).map(s=>schemeLabels[s][0]);
       const context=JSON.stringify({type,location,state,outlets,employees,schemes});
@@ -210,7 +217,8 @@ export async function runAi(input:unknown) {
       }
     }
     case 'assess': {
-      const sources=useGoogleSearch?data.sources:knownOfficialSources(officialCacheKey,data.sources);
+      const builtIn=new Map([...curatedSources,...pinnedOfficial().sources].map(x=>[x.id,x]));
+      const sources=useGoogleSearch?data.sources:[...knownOfficialSources(officialCacheKey,data.sources),...data.sources.flatMap(x=>builtIn.has(x.id)?[builtIn.get(x.id)!]:[])];
       const evidenceOnly=!sources.length;
       const fictional=!!data.profile.fictional;
       const response=await structured(z.object({findings:findingList}),`${evidenceOnly?'This is an evidence-only review. Flag gaps in the supplied documents or facts to confirm. Do not assert regulatory obligations, cite clauses, or present any item as non-compliance. Use only the statuses missing and verify.':''} ${fictional?'Business documents are fictional samples. Never treat a mock certificate, licence or other sample as proof. Show only what a real applicant would need to check.':''} In businessEvidence, copy exact file and page labels from profile.evidenceReferences or ingredients when they support the finding. Do not write filenames or page numbers in narrative fields. Use short titles and a one-sentence next action. Assess the confirmed profile as preliminary preparation. Cover all nine categories: ${categories.join(', ')}. Use unique IDs. Store only exact supplied source IDs, and cite a source only where its excerpt supports the requirement and its applicability. Mark insufficient business evidence as missing, not action. Mark requirements whose current applicability cannot be verified as verify. Mark a definite gap action only when both the requirement and business evidence support it. Use satisfied only when provided evidence appears sufficient. Mandatory means an applicable mandatory requirement. User-reported completed tasks are not independently verified. Source evidence: ${JSON.stringify(sources)}. Use only supplied source IDs and do not generate page or clause numbers in the analysis. Business profile: ${JSON.stringify(data.profile)}. User-reported progress: ${JSON.stringify(data.completed)}`);

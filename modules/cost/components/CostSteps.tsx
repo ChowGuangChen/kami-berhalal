@@ -461,7 +461,7 @@ function RunCheck() {
       cp({});
     } catch (e) {
       if (c.signal.aborted) return;
-      const pre = stage === "research" ? "Couldn't read the official JAKIM rules." : stage === "assess" ? "The check stopped." : "Couldn't price the fixes. Your gaps are saved.";
+      const pre = stage === "research" ? "Couldn't load the JAKIM requirements." : stage === "assess" ? "The check stopped." : "Couldn't price the fixes. Your gaps are saved.";
       cp({ ...state, failure: { stage, message: `${pre} ${msg(e)}` } });
     } finally {
       if (!c.signal.aborted) setRunning(null);
@@ -471,7 +471,7 @@ function RunCheck() {
   const resume = !!(s.checkpoint.failure || s.checkpoint.research || s.checkpoint.draft);
   const has = s.result.findings.length > 0;
   const stages = [
-    ["research", "Read the official JAKIM rules", !!s.checkpoint.research],
+    ["research", "Load the JAKIM requirements", !!s.checkpoint.research],
     ["assess", "Compare with your shop", !!s.checkpoint.draft],
     ["alternatives", "Find and price fixes", false],
   ] as const;
@@ -482,7 +482,7 @@ function RunCheck() {
         <button className={has ? "btn ghost small" : "btn"} disabled={!!running} onClick={() => void run(resume ? "resume" : "full")}>
           {running ? "Checking…" : resume ? "Try again" : has ? "Check again" : "Check my shop"}
         </button>
-        {!has && !running && <span className="muted small">Takes a minute or two. Gemini reads the JAKIM manuals, then your details.</span>}
+        {!has && !running && <span className="muted small">Takes under a minute. It checks your details against the built-in JAKIM requirements.</span>}
       </div>
       {(running || failed) && (
         <ol className="stages">
