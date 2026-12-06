@@ -27,6 +27,7 @@ export function RealSurvey({ onUse, using }: { onUse: (r: SurveyResult | null) =
   const [qr, setQr] = useState<string | null>(null);
   const [form, setForm] = useState({ rewardRM: 3, target: 100, radiusKm: 2 });
   const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [origin, setOrigin] = useState("");
 
   useEffect(() => {
@@ -62,15 +63,28 @@ export function RealSurvey({ onUse, using }: { onUse: (r: SurveyResult | null) =
   }, [link]);
 
   async function create() {
+    // The shop's location: from Your shop (Google), else from the "Extra sales" step.
     let area: { lat?: number; lon?: number; placeLabel?: string } = {};
     try { area = JSON.parse(localStorage.getItem(AREA_KEY) ?? "{}"); } catch { /* ignore */ }
-    if (area.lat == null || area.lon == null) { setMsg("Set the shop's location on the “Expected sales uplift” step first."); return; }
-    const r = await fetch("/api/surveys", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ shopName: profile.name || "Our shop", areaLabel: area.placeLabel, lat: area.lat, lon: area.lon, radiusM: form.radiusKm * 1000, rewardRM: form.rewardRM, target: form.target }) });
-    const j = await r.json();
-    if (!r.ok) { setMsg(j.error ?? "Couldn't create the survey."); return; }
-    const s = { id: j.survey.id, token: j.token };
-    localStorage.setItem(KEY, JSON.stringify(s));
-    setSaved(s); setMsg(null);
+    const lat = profile.lat ?? area.lat, lon = profile.lon ?? area.lon;
+    if (lat == null || lon == null || Number.isNaN(lat) || Number.isNaN(lon)) {
+      setMsg("We need your shop's location first. Find your shop on “Your shop”, or open the “Extra sales” step.");
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/surveys", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ shopName: profile.name || "Our shop", areaLabel: area.placeLabel || [profile.district, profile.state].filter(Boolean).join(", "), lat, lon, radiusM: form.radiusKm * 1000, rewardRM: form.rewardRM, target: form.target }) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.survey) { setMsg(j?.error ?? `Couldn't create the survey (server error ${r.status}). Check the terminal running the app.`); return; }
+      const s = { id: j.survey.id, token: j.token };
+      localStorage.setItem(KEY, JSON.stringify(s));
+      setSaved(s);
+    } catch {
+      setMsg("Couldn't reach the app's server. Is it still running?");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function setStatus(id: string, status: OwnerResponse["status"]) {
@@ -96,7 +110,7 @@ export function RealSurvey({ onUse, using }: { onUse: (r: SurveyResult | null) =
           <label>Must be within<select className="chip" value={form.radiusKm} onChange={(e) => setForm({ ...form, radiusKm: Number(e.target.value) })}>{[0.5, 1, 1.5, 2, 3, 5].map((n) => <option key={n} value={n}>{n} km</option>)}</select></label>
         </div>
         <div className="row">
-          <button className="btn" onClick={create}>Create survey link <span className="arr">→</span></button>
+          <button className="btn" disabled={busy} onClick={create}>{busy ? "Creating…" : <>Create survey link <span className="arr">→</span></>}</button>
           <span className="muted small">Up to {rm(form.rewardRM * form.target)}, paid by you from your e-wallet.</span>
         </div>
         {msg && <p className="todo">{msg}</p>}
